@@ -44,6 +44,11 @@ if (!java.includes('installCrashDiagnostics();')) {
         crashLog("AppDataManager ok");`,
   )
   java = java.replace(
+    '        PlayerHelper.init();',
+    `        // Lite 版强制 EXO，跳过 IJK 原生库预加载，减少 1GB 电视启动占用
+        crashLog("PlayerHelper skipped (lite/exo)");`,
+  )
+  java = java.replace(
     '        QuickJSLoader.init();',
     `        crashLog("PlayerHelper ok");
         try {
@@ -120,6 +125,28 @@ fs.writeFileSync(strings, xml)
 
 let appGradle = fs.readFileSync(gradle, 'utf8')
 appGradle = appGradle.replace(/versionName\s+'[^']*'/, "versionName 'Aurora TV 1.0'")
+appGradle = appGradle.replace(
+  /release \{\s*minifyEnabled true\s*\}/,
+  'release {\n            minifyEnabled true\n            shrinkResources true\n        }',
+)
+if (!appGradle.includes("lib/armeabi-v7a/libcronet")) {
+  appGradle = appGradle.replace(
+    /packagingOptions \{/,
+    `packagingOptions {
+        exclude 'lib/armeabi-v7a/libcronet.101.0.4951.41.so'
+        exclude 'lib/armeabi-v7a/libijkffmpeg.so'
+        exclude 'lib/armeabi-v7a/libijksdl.so'
+        exclude 'lib/armeabi-v7a/libffmpegJNI.so'
+        exclude 'lib/armeabi-v7a/libplayer.so'
+        exclude 'lib/armeabi-v7a/librtmp-jni.so'
+        exclude 'lib/armeabi-v7a/libconceal.so'
+        exclude 'lib/armeabi-v7a/libp2p.so'
+        exclude 'lib/armeabi-v7a/libxl_stat.so'
+        exclude 'lib/armeabi-v7a/libxl_thunder_sdk.so'`,
+  )
+}
+appGradle = appGradle.replace(/\s*implementation \('com\.google\.net\.cronet:cronet-okhttp:0\.1\.0'\)\s*/, '\n')
+appGradle = appGradle.replace(/\s*implementation \('org\.chromium\.net:cronet-embedded:101\.4951\.41'\)\s*/, '\n')
 fs.writeFileSync(gradle, appGradle)
 
 // 用项目图标替换 TVBox 默认图标（同名覆盖，各密度由 Android 缩放）
