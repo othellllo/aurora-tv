@@ -1,6 +1,6 @@
 import { httpRequest } from './net'
 
-export const APP_VERSION = '0.1.20'
+export const APP_VERSION = '0.1.21'
 export const RELEASES_URL = 'https://github.com/othellllo/aurora-tv/releases'
 export const LATEST_RELEASE_API =
   'https://api.github.com/repos/othellllo/aurora-tv/releases/latest'

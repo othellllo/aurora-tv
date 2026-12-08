@@ -13,6 +13,7 @@ import {
   Forward10Icon,
   FullscreenIcon,
   HdIcon,
+  ListIcon,
   PauseIcon,
   PlayIcon,
   RotateIcon,
@@ -107,6 +108,7 @@ export function Player({
   } | null>(null)
   const [notice, setNotice] = useState('')
   const [downloading, setDownloading] = useState(false)
+  const [episodePanelOpen, setEpisodePanelOpen] = useState(false)
   const phoneLayout = isPhoneUi()
   const handheld = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
   const showLandscape = phoneLayout && handheld && !/Windows/i.test(navigator.userAgent)
@@ -114,6 +116,10 @@ export function Player({
   const group = state.groups[groupIndex]
   const episode = group?.episodes[episodeIndex]
   const rawUrl = episode?.url ?? ''
+  const desktopUi = useMemo(
+    () => !isPhoneUi() && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent),
+    [],
+  )
 
   menuRef.current = menu
 
@@ -433,6 +439,16 @@ export function Player({
     [group, reveal],
   )
 
+  const playGroup = useCallback(
+    (next: number) => {
+      if (next < 0 || next >= state.groups.length) return
+      setGroupIndex(next)
+      setEpisodeIndex(0)
+      reveal()
+    },
+    [reveal, state.groups.length],
+  )
+
   const nextEpisode = useCallback(() => {
     if (!autoNext) return
     const hasNext =
@@ -581,6 +597,10 @@ export function Player({
       const key = event.key
       if (key === 'Escape' || key === 'BrowserBack') {
         event.preventDefault()
+        if (episodePanelOpen) {
+          setEpisodePanelOpen(false)
+          return
+        }
         closePlayer()
         return
       }
@@ -633,6 +653,7 @@ export function Player({
     buttons,
     closePlayer,
     episodeIndex,
+    episodePanelOpen,
     focusIndex,
     playEpisode,
     reveal,
@@ -1114,6 +1135,75 @@ export function Player({
           </div>
         ) : null}
       </div>
+
+      {desktopUi ? (
+        <>
+          {!episodePanelOpen ? (
+            <button
+              type="button"
+              className="episode-tab"
+              onClick={() => {
+                setEpisodePanelOpen(true)
+                reveal()
+              }}
+              title="展开选集"
+            >
+              <ListIcon width={16} height={16} />
+              选集
+            </button>
+          ) : null}
+
+          <aside className={`player-episodes ${episodePanelOpen ? 'is-open' : ''}`}>
+            <div className="episode-head">
+              <div>
+                <span className="eyebrow">选集</span>
+                <strong>{group?.name ?? '默认线路'}</strong>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setEpisodePanelOpen(false)}
+                title="收起选集"
+              >
+                <CloseIcon width={16} height={16} />
+              </button>
+            </div>
+
+            {state.groups.length > 1 ? (
+              <div className="episode-groups">
+                {state.groups.map((item, index) => (
+                  <button
+                    key={`${item.name}-${index}`}
+                    type="button"
+                    className={`episode-group ${index === groupIndex ? 'is-active' : ''}`}
+                    onClick={() => playGroup(index)}
+                  >
+                    {item.name || `线路 ${index + 1}`}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            <div className="episode-list">
+              {group?.episodes.length ? (
+                group.episodes.map((item, index) => (
+                  <button
+                    key={`${item.name}-${index}`}
+                    type="button"
+                    className={`episode-item ${index === episodeIndex ? 'is-active' : ''}`}
+                    onClick={() => playEpisode(index)}
+                  >
+                    <span>{item.name || `第 ${index + 1} 集`}</span>
+                    {index === episodeIndex ? <small>播放中</small> : null}
+                  </button>
+                ))
+              ) : (
+                <p className="episode-empty">这个线路还没有剧集</p>
+              )}
+            </div>
+          </aside>
+        </>
+      ) : null}
     </div>
   )
 }
