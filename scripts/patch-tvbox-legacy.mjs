@@ -78,7 +78,7 @@ if (!java.includes('installCrashDiagnostics();')) {
             line = message + "\\n";
         }
         java.io.File[] dirs = new java.io.File[] {
-                android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOAD),
+                android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS),
                 getExternalFilesDir(null),
                 getFilesDir()
         };
