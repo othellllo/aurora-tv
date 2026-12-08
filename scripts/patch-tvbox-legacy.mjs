@@ -131,4 +131,51 @@ if (fs.existsSync(icon)) {
   }
 }
 
+// Aurora 深色皮肤：背景、TV banner、焦点/强调色
+const skinDir = path.join(process.cwd(), 'legacy-tvbox-skin')
+for (const [name, target] of [
+  ['app_bg.jpg', 'app/src/main/res/drawable/app_bg.jpg'],
+  ['app_banner.png', 'app/src/main/res/drawable/app_banner.png'],
+]) {
+  const source = path.join(skinDir, name)
+  if (fs.existsSync(source)) fs.copyFileSync(source, path.join(root, target))
+}
+
+const colorsPath = path.join(root, 'app/src/main/res/values/colors.xml')
+if (fs.existsSync(colorsPath)) {
+  let colors = fs.readFileSync(colorsPath, 'utf8')
+  const palette = {
+    color_6200EE: '#0E0E14',
+    color_3700B3: '#08080C',
+    color_03DAC5: '#9AE6CF',
+    title_fouse_n: '#F5F5F7',
+    color_1890FF: '#5AA9FF',
+    color_FFB800: '#F4C95D',
+    color_BD0CADE2: '#CC2A4B46',
+    color_02F8E1: '#9AE6CF',
+    color_text_primary: '#F5F5F7',
+    dialog_panel_bg: '#D90E0E14',
+    dialog_control_bg: '#803A3A44',
+    dialog_control_bg_focused: '#CC2A4B46',
+    dialog_control_stroke_focused: '#CC9AE6CF',
+  }
+  for (const [name, value] of Object.entries(palette)) {
+    colors = colors.replace(
+      new RegExp(`(<color name="${name}">)[^<]*(</color>)`),
+      `$1${value}$2`,
+    )
+  }
+  fs.writeFileSync(colorsPath, colors)
+}
+
+const stylesPath = path.join(root, 'app/src/main/res/values/styles.xml')
+if (fs.existsSync(stylesPath)) {
+  let styles = fs.readFileSync(stylesPath, 'utf8')
+  styles = styles.replace(
+    '<item name="android:windowBackground">@android:color/transparent</item>',
+    '<item name="android:windowBackground">@drawable/app_bg</item>',
+  )
+  fs.writeFileSync(stylesPath, styles)
+}
+
 console.log('[tvbox] 应用名 / 图标 / 默认源已写入')
