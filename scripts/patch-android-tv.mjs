@@ -115,19 +115,23 @@ if (variant === 'tv') {
 }
 
 const legacySdk = Number(process.env.LEGACY_MIN_SDK || 0)
-if (legacySdk && legacySdk < 23) {
-  if (!manifest.includes('xmlns:tools')) {
-    manifest = manifest.replace(
-      '<manifest ',
-      '<manifest xmlns:tools="http://schemas.android.com/tools" ',
-    )
-  }
-  if (!manifest.includes('overrideLibrary')) {
-    manifest = manifest.replace(
-      /<application\b/,
-      '    <uses-sdk tools:overrideLibrary="androidx.lifecycle.viewmodel.ktx,androidx.lifecycle.runtime.ktx,androidx.lifecycle.livedata.ktx,androidx.lifecycle.viewmodel.savedstate.ktx,androidx.lifecycle.ktx,androidx.lifecycle.livedata.core.ktx,androidx.lifecycle.livedata.core,androidx.lifecycle.livedata,androidx.lifecycle.viewmodel.savedstate,androidx.lifecycle.lifecycle.viewmodel.anchor,androidx.lifecycle.viewmodel,androidx.lifecycle.runtime,androidx.lifecycle.process,androidx.lifecycle,androidx.savedstate.ktx,androidx.savedstate,androidx.activity.ktx,androidx.activity,androidx.core.ktx,androidx.core,androidx.appcompat,androidx.fragment,androidx.window.core,androidx.window,androidx.webkit" />\n\n    <application',
-    )
-  }
+
+if (!manifest.includes('xmlns:tools')) {
+  manifest = manifest.replace(
+    '<manifest ',
+    '<manifest xmlns:tools="http://schemas.android.com/tools" ',
+  )
+}
+
+if (!manifest.includes('overrideLibrary')) {
+  const overridePackages =
+    legacySdk && legacySdk < 23
+      ? 'androidx.lifecycle.viewmodel.ktx,androidx.lifecycle.runtime.ktx,androidx.lifecycle.livedata.ktx,androidx.lifecycle.viewmodel.savedstate.ktx,androidx.lifecycle.ktx,androidx.lifecycle.livedata.core.ktx,androidx.lifecycle.livedata.core,androidx.lifecycle.livedata,androidx.lifecycle.viewmodel.savedstate,androidx.lifecycle.lifecycle.viewmodel.anchor,androidx.lifecycle.viewmodel,androidx.lifecycle.runtime,androidx.lifecycle.process,androidx.lifecycle,androidx.savedstate.ktx,androidx.savedstate,androidx.activity.ktx,androidx.activity,androidx.core.ktx,androidx.core,androidx.appcompat,androidx.fragment,androidx.window.core,androidx.window,androidx.webkit,app.tauri.opener'
+      : 'app.tauri.opener'
+  manifest = manifest.replace(
+    /<application\b/,
+    `    <uses-sdk tools:overrideLibrary="${overridePackages}" />\n\n    <application`,
+  )
 }
 
 fs.writeFileSync(manifestPath, manifest)
