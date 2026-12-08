@@ -49,17 +49,17 @@ jobs:
         working-directory: legacy
         run: |
           set -e
-          BT=$(ls "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           APK=$(find app/build/outputs/apk/java32/release -name '*.apk' | head -n 1)
-          echo "signing $APK"
-          "$BT/apksigner" sign \
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          echo "signing $APK with $APKSIGNER"
+          "$APKSIGNER" sign \
             --ks .github/workflows/TVBoxOSC.jks \
             --ks-key-alias TVBoxOSC \
             --ks-pass pass:TVBoxOSC \
             --key-pass pass:TVBoxOSC \
             --out app/build/outputs/apk/java32/release/AuroraTV_TVBox_lite.apk \
             "$APK"
-          "$BT/apksigner" verify --print-certs app/build/outputs/apk/java32/release/AuroraTV_TVBox_lite.apk
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/java32/release/AuroraTV_TVBox_lite.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
