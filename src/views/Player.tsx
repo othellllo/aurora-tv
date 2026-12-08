@@ -8,6 +8,7 @@ import {
   Back10Icon,
   ChevronLeft,
   CloseIcon,
+  DownloadIcon,
   FitIcon,
   Forward10Icon,
   FullscreenIcon,
@@ -29,6 +30,12 @@ interface PlayerProps {
   outroStart: number
   onSetIntro?: (seconds: number) => void
   onSetOutro?: (seconds: number) => void
+  onDownload?: (payload: {
+    url: string
+    title: string
+    episode: string
+    isHls: boolean
+  }) => Promise<void>
   onClose: () => void
   resolveUrl?: (url: string) => Promise<string>
   onProgress: (payload: {
@@ -51,6 +58,7 @@ export function Player({
   outroStart,
   onSetIntro,
   onSetOutro,
+  onDownload,
   onClose,
   resolveUrl,
   onProgress,
@@ -98,6 +106,7 @@ export function Player({
     startBrightness: number
   } | null>(null)
   const [notice, setNotice] = useState('')
+  const [downloading, setDownloading] = useState(false)
   const phoneLayout = isPhoneUi()
   const handheld = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
   const showLandscape = phoneLayout && handheld && !/Windows/i.test(navigator.userAgent)
@@ -485,6 +494,31 @@ export function Player({
     reveal()
   }, [onSetOutro, reveal])
 
+  const downloadCurrent = useCallback(async () => {
+    if (!resolvedUrl) {
+      setNotice('视频地址还没解析好，稍后再试')
+      return
+    }
+    if (!onDownload) {
+      setNotice('当前环境不支持下载')
+      return
+    }
+    setDownloading(true)
+    setNotice('开始下载当前集…')
+    try {
+      await onDownload({
+        url: resolvedUrl,
+        title: state.title,
+        episode: episode?.name || `第 ${episodeIndex + 1} 集`,
+        isHls: levels.length > 0 || /\.m3u8(\?|$)/i.test(resolvedUrl),
+      })
+    } catch (error) {
+      setNotice(`下载失败：${(error as Error).message}`)
+    } finally {
+      setDownloading(false)
+    }
+  }, [episode?.name, episodeIndex, levels.length, onDownload, resolvedUrl, state.title])
+
   const buttons = useMemo(() => {
     const list = [
       { id: 'play', label: playing ? '暂停' : '播放', run: togglePlay },
@@ -496,6 +530,7 @@ export function Player({
       { id: 'quality', label: '切换清晰度', run: cycleQuality },
       { id: 'intro', label: '标记片头', run: markIntro },
       { id: 'outro', label: '标记片尾', run: markOutro },
+      { id: 'download', label: downloading ? '下载中…' : '下载本集', run: downloadCurrent },
     ]
     if (showLandscape) {
       list.push({ id: 'rotate', label: landscape ? '竖屏' : '横屏', run: () => void toggleLandscape() })
@@ -515,6 +550,8 @@ export function Player({
     closePlayer,
     cycleQuality,
     cycleRate,
+    downloadCurrent,
+    downloading,
     episodeIndex,
     fit,
     fullscreen,
@@ -972,6 +1009,17 @@ export function Player({
               title={`片尾开始：${outroStart ? formatTime(outroStart) : '未设置'}`}
             >
               片尾
+            </button>
+
+            <button
+              type="button"
+              className={`pbtn ${toolFocused('download') ? 'is-focused' : ''}`}
+              disabled={downloading || !resolvedUrl}
+              onClick={() => void downloadCurrent()}
+              title="下载当前集到本机"
+            >
+              <DownloadIcon width={17} height={17} />
+              {downloading ? '下载中…' : '下载本集'}
             </button>
 
             {showLandscape ? (

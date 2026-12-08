@@ -25,6 +25,7 @@ import {
   startGamepadLoop,
 } from './core/nav'
 import { paletteFromString } from './core/format'
+import { downloadMedia } from './core/download'
 import { useCatalog } from './hooks/useCatalog'
 import { TopBar } from './components/TopBar'
 import { MobileTabBar } from './components/MobileTabBar'
@@ -415,6 +416,25 @@ export default function App() {
   )
 
   /* ----------------------------------- 播放 ---------------------------------- */
+
+  const downloadEpisode = useCallback(
+    async (payload: { url: string; title: string; episode: string; isHls: boolean }) => {
+      showToast('开始下载当前集…')
+      try {
+        const path = await downloadMedia(
+          payload.url,
+          `${payload.title} - ${payload.episode}`,
+          payload.isHls,
+        )
+        showToast(`已下载：${path}`)
+      } catch (error) {
+        const message = (error as Error).message || '下载失败'
+        showToast(`下载失败：${message}`)
+        throw error
+      }
+    },
+    [showToast],
+  )
 
   const startPlayback = useCallback(
     (groups: PlayGroup[], groupIndex: number, episodeIndex: number, startTime?: number, item?: CatalogItem) => {
@@ -846,6 +866,7 @@ export default function App() {
               play: { ...current.play, outroStart: seconds },
             }))
           }
+          onDownload={downloadEpisode}
           onClose={() => {
             setNavLock(false)
             setPlayback(null)
