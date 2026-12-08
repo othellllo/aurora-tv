@@ -24,6 +24,82 @@ if (!fs.existsSync(appJava)) {
 }
 
 let java = fs.readFileSync(appJava, 'utf8')
+if (!java.includes('installCrashDiagnostics();')) {
+  java = java.replace(
+    'super.onCreate();',
+    `super.onCreate();
+        installCrashDiagnostics();
+        crashLog("onCreate start sdk=" + android.os.Build.VERSION.SDK_INT + " model=" + android.os.Build.MODEL);`,
+  )
+  java = java.replace('        initParams();', `        initParams();
+        crashLog("initParams ok");`)
+  java = java.replace(
+    '        ControlManager.init(this);',
+    `        ControlManager.init(this);
+        crashLog("ControlManager ok");`,
+  )
+  java = java.replace(
+    '        AppDataManager.init();',
+    `        AppDataManager.init();
+        crashLog("AppDataManager ok");`,
+  )
+  java = java.replace(
+    '        QuickJSLoader.init();',
+    `        crashLog("PlayerHelper ok");
+        try {
+            QuickJSLoader.init();
+            crashLog("QuickJSLoader ok");
+        } catch (Throwable quickjsError) {
+            crashLog("QuickJSLoader failed: " + quickjsError);
+        }`,
+  )
+  java = java.replace(
+    '    private void initParams() {',
+    `    private void installCrashDiagnostics() {
+        final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override
+            public void uncaughtException(Thread thread, Throwable error) {
+                java.io.StringWriter writer = new java.io.StringWriter();
+                error.printStackTrace(new java.io.PrintWriter(writer));
+                crashLog("FATAL thread=" + thread.getName() + "\\n" + writer.toString());
+                if (previous != null) previous.uncaughtException(thread, error);
+            }
+        });
+        crashLog("crash diagnostics installed");
+    }
+
+    private void crashLog(String message) {
+        String line;
+        try {
+            line = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+                    .format(new java.util.Date()) + " " + message + "\\n";
+        } catch (Throwable ignored) {
+            line = message + "\\n";
+        }
+        java.io.File[] dirs = new java.io.File[] {
+                android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOAD),
+                getExternalFilesDir(null),
+                getFilesDir()
+        };
+        for (java.io.File dir : dirs) {
+            if (dir == null) continue;
+            try {
+                if (!dir.exists()) dir.mkdirs();
+                java.io.FileWriter writer = new java.io.FileWriter(new java.io.File(dir, "aurora-crash.txt"), true);
+                writer.write(line);
+                writer.close();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private void initParams() {`,
+  )
+  fs.writeFileSync(appJava, java)
+  console.log('[tvbox] 已加入崩溃日志与 QuickJS 容错')
+}
+
 if (!java.includes('tvbox-multi.json')) {
   const marker = 'Hawk.init(this).build();'
   if (!java.includes(marker)) {
