@@ -10,6 +10,12 @@ import {
   type SyncPayload,
 } from '../core/settings'
 import { focusFirst, isPhoneUi, setNavRoot } from '../core/nav'
+import {
+  APP_VERSION,
+  fetchLatestRelease,
+  isNewerVersion,
+  openExternal,
+} from '../core/update'
 import { ChevronLeft, RefreshIcon } from '../components/Icons'
 import { Support } from '../components/Support'
 
@@ -51,6 +57,12 @@ export function SettingsView({
   const [syncBox, setSyncBox] = useState('')
   const [syncError, setSyncError] = useState<string | null>(null)
   const [supportOpen, setSupportOpen] = useState(false)
+  const [updateState, setUpdateState] = useState<{
+    status: 'idle' | 'checking' | 'latest' | 'available' | 'error'
+    version?: string
+    url?: string
+    error?: string
+  }>({ status: 'idle' })
 
   useEffect(() => {
     setNavRoot(rootRef.current)
@@ -62,6 +74,31 @@ export function SettingsView({
       if (raf) cancelAnimationFrame(raf)
     }
   }, [])
+
+  const checkUpdate = async () => {
+    setUpdateState({ status: 'checking' })
+    try {
+      const latest = await fetchLatestRelease()
+      if (isNewerVersion(latest.version, APP_VERSION)) {
+        setUpdateState({ status: 'available', version: latest.version, url: latest.url })
+        onToast(`发现新版本 v${latest.version}`)
+      } else {
+        setUpdateState({ status: 'latest', version: latest.version })
+        onToast(`已是最新版本 v${APP_VERSION}`)
+      }
+    } catch (error) {
+      setUpdateState({ status: 'error', error: (error as Error).message || '检查更新失败' })
+    }
+  }
+
+  const openRelease = async () => {
+    if (!updateState.url) return
+    try {
+      await openExternal(updateState.url)
+    } catch (error) {
+      onToast((error as Error).message || '无法打开浏览器')
+    }
+  }
 
   const theme = settings.theme
   const layout = settings.layout
@@ -556,7 +593,38 @@ export function SettingsView({
 
           <div className="group">
             <div className="group-title">关于</div>
-            <Row label="Aurora TV" hint="0.1.19 · Tauri 2 + React · 手机 / Windows / Android TV">
+            <Row
+              label="检查更新"
+              hint={
+                updateState.status === 'checking'
+                  ? '正在连接 GitHub…'
+                  : updateState.status === 'available'
+                    ? `发现新版本 v${updateState.version}`
+                    : updateState.status === 'latest'
+                      ? `已是最新版本 v${updateState.version}`
+                      : updateState.status === 'error'
+                        ? `检查失败：${updateState.error}`
+                        : '从 GitHub Releases 检查最新版本'
+              }
+            >
+              <button
+                type="button"
+                className="btn ghost"
+                data-nav
+                disabled={updateState.status === 'checking'}
+                onClick={() => void checkUpdate()}
+              >
+                {updateState.status === 'checking' ? '检查中…' : '检查更新'}
+              </button>
+            </Row>
+            {updateState.status === 'available' ? (
+              <Row label={`新版本 v${updateState.version}`} hint="下载对应平台安装包覆盖安装">
+                <button type="button" className="btn primary" data-nav onClick={() => void openRelease()}>
+                  打开发布页
+                </button>
+              </Row>
+            ) : null}
+            <Row label="Aurora TV" hint={`${APP_VERSION} · Tauri 2 + React · 手机 / Windows / Android TV`}>
               <span className="tag">开源原型</span>
             </Row>
             <Row label="支持开发" hint="微信 / 支付宝赞赏码 · 完全自愿，不影响任何功能">
