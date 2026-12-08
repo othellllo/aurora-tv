@@ -145,7 +145,6 @@ npm run share
 | **手机端** | 32 位老手机 | `AuroraTV_0.1.21_phone-armeabi-v7a.apk` |
 | **电视端** | 64 位电视 / 盒子 | `AuroraTV_0.1.21_tv-arm64-v8a.apk` |
 | **电视端** | 32 位老电视盒子 | `AuroraTV_0.1.21_tv-armeabi-v7a.apk` |
-| **电视 legacy** | Android 5.0 / 5.1 老电视（实验性） | `AuroraTV_0.1.21_tv-legacy-armeabi-v7a.apk` |
 | **Windows 端** | Win10 / Win11 安装版 | `AuroraTV_0.1.21_x64-setup.exe` |
 | **Windows 端** | MSI 部署包 | `AuroraTV_0.1.21_x64_en-US.msi` |
 | **鸿蒙 4.x** | 兼容 Android 的华为手机 | 安装上面的**手机端 APK** |
@@ -158,7 +157,8 @@ npm run share
 
 两者包名相同（`com.auroratv.app`）、签名相同，同一台设备只需装其中一个；从手机版换电视版会直接覆盖安装。
 APK 均已用项目自带 keystore 做 release 签名；从 **0.1.11** 起同时带 v1（JAR）和 v2 签名，最低支持 **Android 6.0（API 23）**，老电视请优先试 `tv-armeabi-v7a`。
-Android 5.0 / 5.1 的老电视（如 Redmi L43M7-EA）可以试 `tv-legacy-armeabi-v7a` 实验包；Tauri 官方最低是 Android 7，legacy 包的 WebView 兼容性不保证。
+Android 5.0 / 5.1 老电视（如 Redmi L43M7-EA）**无法运行 Tauri 包**，请使用单独的 TVBox Lite APK：  
+`AuroraTV_TVBox_lite_armeabi-v7a.apk`（见 release 附件）。`tv-legacy` 包已停止发布，不要再安装。
 
 ### 0. 环境
 

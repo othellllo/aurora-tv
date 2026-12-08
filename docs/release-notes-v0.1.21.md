@@ -29,4 +29,3 @@ Windows 播放器右侧新增可展开的选集面板。
 | 手机端 32 位 | `AuroraTV_0.1.21_phone-armeabi-v7a.apk` |
 | 电视端 64 位 | `AuroraTV_0.1.21_tv-arm64-v8a.apk` |
 | 电视端 32 位 | `AuroraTV_0.1.21_tv-armeabi-v7a.apk` |
-| 电视 legacy（Android 5.x） | `AuroraTV_0.1.21_tv-legacy-armeabi-v7a.apk` |
