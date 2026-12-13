@@ -156,8 +156,25 @@ if (activityFile) {
     const backHandler = `
   private var auroraWebView: WebView? = null
 
+  inner class AuroraFullscreenBridge {
+    @android.webkit.JavascriptInterface
+    fun setEnabled(enabled: Boolean) {
+      runOnUiThread {
+        window.decorView.systemUiVisibility = if (enabled) (
+          android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+          android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+          android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+          android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or
+          android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+          android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        ) else android.view.View.SYSTEM_UI_FLAG_VISIBLE
+      }
+    }
+  }
+
   override fun onWebViewCreate(webView: WebView) {
     auroraWebView = webView
+    webView.addJavascriptInterface(AuroraFullscreenBridge(), "AndroidFullscreen")
     super.onWebViewCreate(webView)
   }
 

@@ -394,10 +394,32 @@ export function Player({
     } catch {
       // 部分 WebView 不支持方向锁定，用 CSS 旋转兜底
       setForceRotate(true)
-      setNotice('当前环境不支持自动横屏，已旋转画面，请横过来拿手机')
+      setNotice('当前环境不支持自动旋转，已进入全屏，请横过来拿手机')
     }
     setLandscape(true)
   }, [landscape, releaseOrientation, reveal])
+
+  useEffect(() => {
+    document.body.classList.toggle('phone-player-fullscreen', landscape)
+    const bridge = (
+      window as unknown as {
+        AndroidFullscreen?: { setEnabled: (enabled: boolean) => void }
+      }
+    ).AndroidFullscreen
+    try {
+      bridge?.setEnabled(landscape)
+    } catch {
+      /* ignore */
+    }
+    return () => {
+      document.body.classList.remove('phone-player-fullscreen')
+      try {
+        bridge?.setEnabled(false)
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [landscape])
 
   const toggleFullscreen = useCallback(async () => {
     reveal()
@@ -549,7 +571,7 @@ export function Player({
       { id: 'download', label: downloading ? '下载中…' : '下载本集', run: downloadCurrent },
     ]
     if (showLandscape) {
-      list.push({ id: 'rotate', label: landscape ? '竖屏' : '横屏', run: () => void toggleLandscape() })
+      list.push({ id: 'rotate', label: landscape ? '退出全屏' : '全屏', run: () => void toggleLandscape() })
     } else {
       list.push(
         {
@@ -1050,7 +1072,7 @@ export function Player({
                 onClick={() => void toggleLandscape()}
               >
                 <RotateIcon width={17} height={17} />
-                {landscape ? '竖屏' : '横屏'}
+                {landscape ? '退出全屏' : '全屏'}
               </button>
             ) : (
               <>
