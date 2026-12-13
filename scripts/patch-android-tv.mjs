@@ -160,6 +160,10 @@ if (activityFile) {
     @android.webkit.JavascriptInterface
     fun setEnabled(enabled: Boolean) {
       runOnUiThread {
+        requestedOrientation = if (enabled)
+          android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        else
+          android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         window.decorView.systemUiVisibility = if (enabled) (
           android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
           android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or

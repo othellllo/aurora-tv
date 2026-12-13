@@ -378,6 +378,23 @@ export function Player({
       return
     }
 
+    // Android 原生桥：直接让 Activity 转横屏并隐藏系统栏，避免 WebView 全屏导致画面被裁切
+    const nativeBridge = (
+      window as unknown as {
+        AndroidFullscreen?: { setEnabled: (enabled: boolean) => void }
+      }
+    ).AndroidFullscreen
+    if (nativeBridge) {
+      try {
+        nativeBridge.setEnabled(true)
+        setForceRotate(false)
+        setLandscape(true)
+        return
+      } catch {
+        /* 回退到浏览器全屏 */
+      }
+    }
+
     try {
       if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
         await document.documentElement.requestFullscreen()
