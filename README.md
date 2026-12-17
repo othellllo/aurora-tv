@@ -40,6 +40,7 @@ Aurora TV 把它做成了一个「看起来像 Apple TV」的播放器：
 - **Windows 右侧选集**：播放器右缘展开线路与剧集面板，边看边切；
 - **分类筛选**：类型 / 年份 / 国家地区多条件叠加；
 - **手机全屏**：播放器一键进入真全屏，隐藏状态栏和页面；
+- **长按倍速**：手机播放器按住画面约 0.45 秒切 2x，松开恢复；
 - 适配 **刘海 / 灵动岛 / 底部手势条**，顶栏、面板、播放器都带安全区；
 - Hero 改为「顶部悬浮海报 + 底部标题」，矮屏（≤ 640px 高）自动隐藏海报、收紧按钮；
 - 详情页 **4 列选集**、粘性返回按钮 + 顶部渐变遮罩，滚动时不丢失返回入口；
@@ -143,12 +144,12 @@ npm run share
 
 | 端 | 适用设备 | 文件 |
 | --- | --- | --- |
-| **手机端** | 64 位安卓手机 | `AuroraTV_0.1.24_phone-arm64-v8a.apk` |
-| **手机端** | 32 位老手机 | `AuroraTV_0.1.24_phone-armeabi-v7a.apk` |
-| **电视端** | 64 位电视 / 盒子 | `AuroraTV_0.1.24_tv-arm64-v8a.apk` |
-| **电视端** | 32 位老电视盒子 | `AuroraTV_0.1.24_tv-armeabi-v7a.apk` |
-| **Windows 端** | Win10 / Win11 安装版 | `AuroraTV_0.1.24_x64-setup.exe` |
-| **Windows 端** | MSI 部署包 | `AuroraTV_0.1.24_x64_en-US.msi` |
+| **手机端** | 64 位安卓手机 | `AuroraTV_0.1.25_phone-arm64-v8a.apk` |
+| **手机端** | 32 位老手机 | `AuroraTV_0.1.25_phone-armeabi-v7a.apk` |
+| **电视端** | 64 位电视 / 盒子 | `AuroraTV_0.1.25_tv-arm64-v8a.apk` |
+| **电视端** | 32 位老电视盒子 | `AuroraTV_0.1.25_tv-armeabi-v7a.apk` |
+| **Windows 端** | Win10 / Win11 安装版 | `AuroraTV_0.1.25_x64-setup.exe` |
+| **Windows 端** | MSI 部署包 | `AuroraTV_0.1.25_x64_en-US.msi` |
 | **鸿蒙 4.x** | 兼容 Android 的华为手机 | 安装上面的**手机端 APK** |
 | **鸿蒙 NEXT 5.x** | 纯血鸿蒙 | 暂用网页 / PWA，见 [docs/HARMONY.md](docs/HARMONY.md) |
 

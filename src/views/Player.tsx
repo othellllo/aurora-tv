@@ -109,6 +109,10 @@ export function Player({
   const [notice, setNotice] = useState('')
   const [downloading, setDownloading] = useState(false)
   const [episodePanelOpen, setEpisodePanelOpen] = useState(false)
+  const [boosting, setBoosting] = useState(false)
+  const pressTimerRef = useRef<number | null>(null)
+  const boostingRef = useRef(false)
+  const suppressClickRef = useRef(false)
   const phoneLayout = isPhoneUi()
   const handheld = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
   const showLandscape = phoneLayout && handheld && !/Windows/i.test(navigator.userAgent)
@@ -757,6 +761,10 @@ export function Player({
   }
 
   const onVideoTap = () => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false
+      return
+    }
     if (!showUi) {
       reveal()
       return
@@ -778,6 +786,11 @@ export function Player({
     if (target.closest('button, input, .timeline, .player-menu')) return
     const touch = event.touches[0]
     if (touch.clientX <= 28 || touch.clientX >= window.innerWidth - 28) return
+    suppressClickRef.current = false
+    if (pressTimerRef.current) {
+      window.clearTimeout(pressTimerRef.current)
+      pressTimerRef.current = null
+    }
     const video = videoRef.current
     gestureRef.current = {
       x: touch.clientX,
@@ -787,9 +800,25 @@ export function Player({
       startVolume: volume,
       startBrightness: brightness,
     }
+    pressTimerRef.current = window.setTimeout(() => {
+      pressTimerRef.current = null
+      const state = gestureRef.current
+      if (!state || state.mode || boostingRef.current) return
+      boostingRef.current = true
+      suppressClickRef.current = true
+      const current = videoRef.current
+      if (current) {
+        current.playbackRate = Math.max(2, rate)
+        if (current.paused) void current.play().catch(() => {})
+      }
+      setBoosting(true)
+      setGesture(null)
+      setShowUi(false)
+    }, 450)
   }
 
   const onTouchMove = (event: ReactTouchEvent<HTMLDivElement>) => {
+    if (boostingRef.current) return
     const state = gestureRef.current
     if (!state || event.touches.length !== 1) return
     const touch = event.touches[0]
@@ -797,6 +826,10 @@ export function Player({
     const dy = touch.clientY - state.y
     if (!state.mode) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 14) return
+      if (pressTimerRef.current) {
+        window.clearTimeout(pressTimerRef.current)
+        pressTimerRef.current = null
+      }
       state.mode =
         Math.abs(dx) > Math.abs(dy)
           ? 'seek'
@@ -833,11 +866,42 @@ export function Player({
     }
   }
 
-  const onTouchEnd = () => {
+  const endTouch = () => {
+    if (pressTimerRef.current) {
+      window.clearTimeout(pressTimerRef.current)
+      pressTimerRef.current = null
+    }
+    if (boostingRef.current) {
+      boostingRef.current = false
+      setBoosting(false)
+      const video = videoRef.current
+      if (video) video.playbackRate = rate
+      gestureRef.current = null
+      reveal()
+      window.setTimeout(() => {
+        suppressClickRef.current = false
+      }, 350)
+      return
+    }
     if (gestureRef.current?.mode) reveal()
     gestureRef.current = null
     window.setTimeout(() => setGesture(null), 500)
   }
+
+  const onTouchEnd = () => endTouch()
+
+  const onTouchCancel = () => endTouch()
+
+  useEffect(() => {
+    return () => {
+      if (pressTimerRef.current) window.clearTimeout(pressTimerRef.current)
+      if (boostingRef.current) {
+        boostingRef.current = false
+        const video = videoRef.current
+        if (video) video.playbackRate = rate
+      }
+    }
+  }, [rate])
 
   const qualityLabel =
     level < 0 ? '自动' : levels.find((item) => item.index === level)?.label ?? '清晰度'
@@ -850,6 +914,7 @@ export function Player({
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchCancel}
     >
       <video
         ref={videoRef}
@@ -901,6 +966,13 @@ export function Player({
       ) : null}
 
       {notice ? <div className="player-notice">{notice}</div> : null}
+
+      {boosting ? (
+        <div className="player-boost">
+          <strong>{Math.max(2, rate)}x</strong>
+          <span>倍速播放中</span>
+        </div>
+      ) : null}
 
       {gesture ? <div className={`player-gesture ${gesture.kind}`}>{gesture.text}</div> : null}
 
